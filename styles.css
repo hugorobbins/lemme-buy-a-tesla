@@ -467,7 +467,10 @@ input:focus-visible {
 }
 
 #verdictLabel {
-  max-width: 13ch;
+  display: block;
+  max-width: none;
+  margin-top: 0.45rem;
+  white-space: nowrap;
 }
 
 #verdictWinner {
@@ -1152,6 +1155,10 @@ input:focus-visible {
     padding-left: 1.45rem;
   }
 
+  #verdictLabel {
+    margin-top: 0.34rem;
+  }
+
   #verdictWinner {
     font-size: clamp(1.7rem, 2.2vw, 2.45rem);
   }
@@ -1331,6 +1338,10 @@ input:focus-visible {
 
   .answer-panel {
     padding-left: 1.15rem;
+  }
+
+  #verdictLabel {
+    margin-top: 0.28rem;
   }
 
   #verdictWinner {
