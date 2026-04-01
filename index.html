@@ -1,0 +1,619 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Petrol vs Electric</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <div class="page-shell">
+      <header class="masthead">
+        <div class="masthead-row">
+          <div class="intro-block">
+            <h1>Petrol vs Electric</h1>
+          </div>
+
+          <div class="masthead-meta" aria-label="Current assumptions summary">
+            <article class="snapshot-item">
+              <span class="snapshot-label">Ownership period</span>
+              <strong id="snapshotYears"></strong>
+            </article>
+            <article class="snapshot-item">
+              <span class="snapshot-label">Annual mileage</span>
+              <strong id="snapshotMiles"></strong>
+            </article>
+            <article class="snapshot-item">
+              <span class="snapshot-label">Commute estimate</span>
+              <strong id="snapshotCommute"></strong>
+            </article>
+            <article class="snapshot-item">
+              <span class="snapshot-label">Avg charging cost</span>
+              <strong id="snapshotCharge"></strong>
+            </article>
+          </div>
+        </div>
+      </header>
+
+      <main class="layout">
+        <div class="workspace">
+          <section id="verdictPanel" class="panel answer-panel winner-ev">
+            <div class="section-heading compact-heading">
+              <div>
+                <p id="verdictLabel" class="panel-kicker">Best value over 5 years</p>
+                <h2 id="verdictWinner">Electric car wins</h2>
+              </div>
+              <div class="action-row">
+                <button id="openChart" class="accent-button" type="button">
+                  Cost curve
+                </button>
+                <button id="undoReset" class="ghost-button" type="button" disabled>
+                  Undo
+                </button>
+              </div>
+            </div>
+
+            <p id="verdictAmount" class="verdict-amount">£0 cheaper overall</p>
+            <p id="verdictReason" class="verdict-reason"></p>
+            <p id="verdictSupport" class="support-copy"></p>
+
+            <div class="comparison-table compact-table" role="table" aria-label="Comparison table">
+              <div class="comparison-row comparison-header" role="row">
+                <span role="columnheader"></span>
+                <span role="columnheader">Petrol/diesel</span>
+                <span role="columnheader">Electric</span>
+              </div>
+
+              <div class="comparison-row emphasis-row" role="row">
+                <span class="row-label" role="cell">Total cost</span>
+                <strong id="petrolTotalCost" class="value-petrol" role="cell"></strong>
+                <strong id="evTotalCost" class="value-ev" role="cell"></strong>
+              </div>
+
+              <div class="comparison-row" role="row">
+                <span class="row-label" role="cell">Running / year</span>
+                <strong id="petrolRunningCost" role="cell"></strong>
+                <strong id="evRunningCost" role="cell"></strong>
+              </div>
+
+              <div class="comparison-row" role="row">
+                <span class="row-label" role="cell">Energy / year</span>
+                <strong id="petrolEnergyCost" role="cell"></strong>
+                <strong id="evEnergyCost" role="cell"></strong>
+              </div>
+
+              <div class="comparison-row" role="row">
+                <span class="row-label" role="cell">Cost / mile</span>
+                <strong id="petrolCostPerMile" role="cell"></strong>
+                <strong id="evCostPerMile" role="cell"></strong>
+              </div>
+            </div>
+
+            <div class="insight-strip compact-insights">
+              <article class="insight">
+                <span class="insight-label">Buy-in gap</span>
+                <strong id="upfrontGap"></strong>
+              </article>
+              <article class="insight">
+                <span class="insight-label">Running-cost gap</span>
+                <strong id="annualSavings"></strong>
+              </article>
+              <article class="insight">
+                <span class="insight-label">Payback</span>
+                <strong id="breakEven"></strong>
+              </article>
+              <article class="insight">
+                <span id="horizonLabel" class="insight-label">By year 5</span>
+                <strong id="horizonDelta"></strong>
+              </article>
+            </div>
+          </section>
+
+          <section class="panel editor-panel">
+            <div class="section-heading compact-heading">
+              <div>
+                <h2>Parameters</h2>
+              </div>
+            </div>
+
+            <div class="editor-grid">
+              <section class="editor-column">
+                <div class="editor-column-head">
+                  <h3>Usage and ownership</h3>
+                  <button
+                    class="column-reset"
+                    type="button"
+                    data-reset-section="global"
+                  >
+                    Reset
+                  </button>
+                </div>
+
+                <div class="input-grid two-column-grid">
+                  <label class="field">
+                    <span>Ownership years</span>
+                    <input
+                      type="number"
+                      min="1"
+                      max="15"
+                      step="1"
+                      data-path="global.ownershipYears"
+                    />
+                  </label>
+
+                  <label id="annualMileageField" class="field">
+                    <span>Annual mileage</span>
+                    <input
+                      id="annualMileageInput"
+                      type="number"
+                      min="0"
+                      step="100"
+                      data-path="global.annualMileage"
+                    />
+                  </label>
+                </div>
+
+                <div class="commute-mode-row">
+                  <span class="toggle-label">Calculate from commute</span>
+                  <label class="switch" for="commuteModeToggle">
+                    <input id="commuteModeToggle" type="checkbox" />
+                    <span class="switch-track">
+                      <span class="switch-thumb"></span>
+                    </span>
+                  </label>
+                </div>
+
+                <section id="commutePanel" class="commute-panel" hidden>
+                  <div class="commute-panel-head">
+                    <p class="mini-summary-label">Commute-based mileage</p>
+                    <strong id="derivedMileageSummary"></strong>
+                  </div>
+
+                  <div class="input-grid two-column-grid nested-grid">
+                    <label class="field">
+                      <span>Commute round trip (miles)</span>
+                      <input
+                        type="number"
+                        min="0"
+                        step="1"
+                        data-path="global.commuteRoundTripMiles"
+                      />
+                    </label>
+
+                    <label class="field">
+                      <span>Commute days per week</span>
+                      <input
+                        type="number"
+                        min="0"
+                        max="7"
+                        step="1"
+                        data-path="global.commuteDaysPerWeek"
+                      />
+                    </label>
+
+                    <label class="field">
+                      <span>Commute weeks per year</span>
+                      <input
+                        type="number"
+                        min="0"
+                        max="52"
+                        step="1"
+                        data-path="global.commuteWeeksPerYear"
+                      />
+                    </label>
+
+                    <label class="field">
+                      <span>Extra annual leisure miles</span>
+                      <input
+                        type="number"
+                        min="0"
+                        step="100"
+                        data-path="global.extraAnnualMiles"
+                      />
+                    </label>
+                  </div>
+                </section>
+              </section>
+
+              <section class="editor-column vehicle-petrol">
+                <div class="editor-column-head">
+                  <h3>Petrol/Diesel car</h3>
+                  <button
+                    class="column-reset"
+                    type="button"
+                    data-reset-section="petrol"
+                  >
+                    Reset
+                  </button>
+                </div>
+
+                <div class="input-grid">
+                  <label class="field">
+                    <span>Purchase price</span>
+                    <input
+                      type="number"
+                      min="0"
+                      step="100"
+                      data-path="petrol.purchasePrice"
+                    />
+                  </label>
+
+                  <label class="field">
+                    <span>Fuel economy (UK mpg)</span>
+                    <input
+                      type="number"
+                      min="1"
+                      step="0.1"
+                      data-path="petrol.economyMpg"
+                    />
+                  </label>
+
+                  <label class="field">
+                    <span>Fuel price (£/litre)</span>
+                    <input
+                      type="number"
+                      min="0"
+                      step="0.01"
+                      data-path="petrol.fuelPrice"
+                    />
+                  </label>
+                </div>
+
+                <details class="detail-block">
+                  <summary>
+                    Tax, insurance, maintenance and depreciation
+                    <span id="petrolAdvancedSummary" class="summary-copy"></span>
+                  </summary>
+
+                  <div class="input-grid nested-grid ownership-grid">
+                    <label class="field">
+                      <span>Annual tax / VED</span>
+                      <input
+                        type="number"
+                        min="0"
+                        step="10"
+                        data-path="petrol.annualTax"
+                      />
+                    </label>
+
+                    <label class="field">
+                      <span>Annual insurance</span>
+                      <input
+                        type="number"
+                        min="0"
+                        step="50"
+                        data-path="petrol.annualInsurance"
+                      />
+                    </label>
+
+                    <label class="field">
+                      <span>Annual maintenance</span>
+                      <input
+                        type="number"
+                        min="0"
+                        step="50"
+                        data-path="petrol.annualMaintenance"
+                      />
+                    </label>
+
+                    <label class="field">
+                      <span>Estimated sale value at end</span>
+                      <input
+                        type="number"
+                        min="0"
+                        step="100"
+                        data-path="petrol.resaleValue"
+                      />
+                    </label>
+                  </div>
+                </details>
+              </section>
+
+              <section class="editor-column vehicle-ev">
+                <div class="editor-column-head">
+                  <h3>Electric car</h3>
+                  <button
+                    class="column-reset"
+                    type="button"
+                    data-reset-section="ev"
+                  >
+                    Reset
+                  </button>
+                </div>
+
+                <div class="input-grid">
+                  <label class="field">
+                    <span>Purchase price</span>
+                    <input
+                      type="number"
+                      min="0"
+                      step="100"
+                      data-path="ev.purchasePrice"
+                    />
+                  </label>
+                </div>
+
+                <div class="ev-spec-row">
+                  <label class="field">
+                    <span>Efficiency (kWh / 100km)</span>
+                    <input
+                      type="number"
+                      min="0.1"
+                      step="0.1"
+                      data-path="ev.efficiencyKwhPer100km"
+                    />
+                  </label>
+
+                  <div class="toggle-field">
+                    <span class="toggle-label">Tesla?</span>
+                    <div class="toggle-box">
+                      <label class="switch" for="teslaModeToggle">
+                        <input id="teslaModeToggle" type="checkbox" />
+                        <span class="switch-track">
+                          <span class="switch-thumb"></span>
+                        </span>
+                      </label>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="price-assumptions">
+                  <p class="mini-summary-label">Electricity prices</p>
+                  <div class="input-grid price-grid">
+                    <label class="field compact">
+                      <span>Home off-peak (£/kWh)</span>
+                      <input
+                        type="number"
+                        min="0"
+                        step="0.01"
+                        data-path="ev.homeOffPeakPrice"
+                      />
+                    </label>
+
+                    <label class="field compact">
+                      <span>Home daytime (£/kWh)</span>
+                      <input
+                        type="number"
+                        min="0"
+                        step="0.01"
+                        data-path="ev.homeDayPrice"
+                      />
+                    </label>
+
+                    <label class="field compact">
+                      <span>Slow public (£/kWh)</span>
+                      <input
+                        type="number"
+                        min="0"
+                        step="0.01"
+                        data-path="ev.slowPublicPrice"
+                      />
+                    </label>
+
+                    <label class="field compact">
+                      <span>Supercharger (£/kWh)</span>
+                      <input
+                        type="number"
+                        min="0"
+                        step="0.01"
+                        data-path="ev.superchargerPrice"
+                      />
+                    </label>
+
+                    <label class="field compact">
+                      <span>Fast public (£/kWh)</span>
+                      <input
+                        type="number"
+                        min="0"
+                        step="0.01"
+                        data-path="ev.fastPublicPrice"
+                      />
+                    </label>
+
+                    <label class="field compact">
+                      <span>Manual average charging cost (£/kWh)</span>
+                      <input
+                        type="number"
+                        min="0"
+                        step="0.01"
+                        data-path="ev.manualWeightedPrice"
+                      />
+                    </label>
+                  </div>
+                </div>
+
+                <div class="mini-summary">
+                  <span class="mini-summary-label">Average charging cost used</span>
+                  <strong id="weightedChargePrice"></strong>
+                  <p class="summary-copy">
+                    Leave the manual average at £0.00 to calculate this from the prices and charging split below.
+                  </p>
+                </div>
+
+                <details class="detail-block">
+                  <summary>
+                    Charging split
+                    <span id="evSplitSummary" class="summary-copy"></span>
+                  </summary>
+
+                  <div class="preset-row" aria-label="Charging mix presets">
+                    <button
+                      class="preset-button"
+                      type="button"
+                      data-mix-preset="mostly-home"
+                    >
+                      Mostly home
+                    </button>
+                    <button
+                      class="preset-button"
+                      type="button"
+                      data-mix-preset="mixed"
+                    >
+                      Mixed use
+                    </button>
+                    <button
+                      class="preset-button"
+                      type="button"
+                      data-mix-preset="road-trip-heavy"
+                    >
+                      Road-trip heavy
+                    </button>
+                  </div>
+
+                  <p id="chargingMixStatus" class="mix-status"></p>
+
+                  <div class="charging-grid nested-grid">
+                    <div class="charging-row">
+                      <p>Home charging</p>
+                      <div class="charging-share-grid">
+                        <label class="field compact">
+                          <span>Off-peak %</span>
+                          <input
+                            type="number"
+                            min="0"
+                            max="100"
+                            step="1"
+                            data-path="ev.homeOffPeakShare"
+                          />
+                        </label>
+                        <label class="field compact">
+                          <span>Daytime %</span>
+                          <input
+                            type="number"
+                            min="0"
+                            max="100"
+                            step="1"
+                            data-path="ev.homeDayShare"
+                          />
+                        </label>
+                      </div>
+                    </div>
+
+                    <div id="publicChargingRow" class="charging-row public-charging-row">
+                      <p>Public charging</p>
+                      <div id="publicShareGrid" class="charging-share-grid public-share-grid">
+                        <label class="field compact">
+                          <span>Slow %</span>
+                          <input
+                            type="number"
+                            min="0"
+                            max="100"
+                            step="1"
+                            data-path="ev.slowPublicShare"
+                          />
+                        </label>
+                        <label class="field compact">
+                          <span>Fast %</span>
+                          <input
+                            type="number"
+                            min="0"
+                            max="100"
+                            step="1"
+                            data-path="ev.fastPublicShare"
+                          />
+                        </label>
+
+                        <label id="teslaShareField" class="field compact tesla-share-field">
+                          <span>Tesla %</span>
+                          <input
+                            id="teslaShareInput"
+                            type="number"
+                            min="0"
+                            max="100"
+                            step="1"
+                            data-path="ev.superchargerShare"
+                          />
+                        </label>
+                      </div>
+                    </div>
+                  </div>
+                </details>
+
+                <details class="detail-block">
+                  <summary>
+                    Tax, insurance, maintenance and depreciation
+                    <span id="evAdvancedSummary" class="summary-copy"></span>
+                  </summary>
+
+                  <div class="input-grid nested-grid ownership-grid">
+                    <label class="field">
+                      <span>Annual tax / VED</span>
+                      <input
+                        type="number"
+                        min="0"
+                        step="10"
+                        data-path="ev.annualTax"
+                      />
+                    </label>
+
+                    <label class="field">
+                      <span>Annual insurance</span>
+                      <input
+                        type="number"
+                        min="0"
+                        step="50"
+                        data-path="ev.annualInsurance"
+                      />
+                    </label>
+
+                    <label class="field">
+                      <span>Annual maintenance</span>
+                      <input
+                        type="number"
+                        min="0"
+                        step="50"
+                        data-path="ev.annualMaintenance"
+                      />
+                    </label>
+
+                    <label class="field">
+                      <span>Estimated sale value at end</span>
+                      <input
+                        type="number"
+                        min="0"
+                        step="100"
+                        data-path="ev.resaleValue"
+                      />
+                    </label>
+                  </div>
+                </details>
+
+                <p id="mixNotice" class="mix-note inline-mix-note"></p>
+              </section>
+            </div>
+          </section>
+        </div>
+      </main>
+    </div>
+
+    <dialog id="chartDialog" class="chart-dialog">
+      <div class="chart-modal-card">
+        <div class="section-heading compact-heading">
+          <div>
+            <p class="panel-kicker">Cost Curve</p>
+            <h2>Cumulative ownership cost</h2>
+          </div>
+          <button id="closeChart" class="ghost-button" type="button">
+            Close
+          </button>
+        </div>
+
+        <svg
+          id="costChart"
+          viewBox="0 0 720 320"
+          role="img"
+          aria-label="Cumulative ownership cost chart"
+        ></svg>
+
+        <div class="chart-legend">
+          <span><i class="legend-swatch legend-petrol"></i>Petrol/diesel</span>
+          <span><i class="legend-swatch legend-ev"></i>Electric</span>
+        </div>
+
+        <p id="chartSummary" class="chart-caption"></p>
+      </div>
+    </dialog>
+
+    <script src="app.js"></script>
+  </body>
+</html>
